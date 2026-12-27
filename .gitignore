@@ -40,9 +40,17 @@ node_modules/
 # Local media, virtual environments and private settings
 player/*.json
 player/*.zip
-player/**/*.mp4
-player/**/*.mkv
-player/**/*.webm
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+*.m4a
+*.mp3
+*.wav
+*.aac
+*.flac
+*.opus
 player/av.libs/
 player/.env
 *.crdownload

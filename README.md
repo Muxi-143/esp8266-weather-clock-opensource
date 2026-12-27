@@ -18,9 +18,19 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe player\desktop.py
 ```
 
-没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。桌面端用 PyAV 读取视频画面，不处理音频。完整视频和《Bad Apple!!》帧包均未收录。
+没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。本机预览和时钟投送保持静音，导出 MP4 时可选择保留原声。完整视频和《Bad Apple!!》帧包均未收录。
 
 ![桌面播放器的素材栏、单色预览、帧率和画面控制](docs/player/desktop.png)
+
+## 导出处理后的视频
+
+1. 打开视频，按预览效果调整画面比例、阈值、反色、灰阶抖动和帧率。
+2. 点击左侧帧率下方的「导出视频 · MP4」。默认导出 **1280×640 黑白静音视频**。也可选 128×64 原尺寸或 1920×960，放大后保留方形像素。喜欢预览配色可勾选「使用预览的薄荷色」。
+3. 原视频有音轨时，可勾选「保留原声」使用第一条音轨。点击「选择位置并导出」，完成后可直接打开所在文件夹。
+
+导出在电脑上完成，无需连接时钟。无论当前播放位置或循环开关如何，都会从头导出完整素材一次。GIF 导出一个周期，静态图片生成 5 秒视频。导出中可取消，原素材不会被覆盖。
+
+<img src="docs/player/export.png" width="492" alt="MP4 导出窗口，示例中选择了 1280×640 并勾选保留原声">
 
 ## 像素涂鸦
 
@@ -56,5 +66,5 @@ py -3 -m venv .venv
 ## 目录
 
 - [固件](firmware/weather_clock) · [收帧与显示控制](firmware/weather_clock/player.cpp)
-- [桌面端](player/desktop.py) · [像素画板](player/doodle.py) · [传输模块](player/transport.py) · [离线测试](player/test_player.py)
+- [桌面端](player/desktop.py) · [像素画板](player/doodle.py) · [MP4 导出](player/movie_export.py) · [传输模块](player/transport.py) · [离线测试](player/test_player.py)
 - [构建与验证](docs/player/BUILD.md) · [署名和素材来源](docs/player/CREDITS.md)

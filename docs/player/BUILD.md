@@ -22,7 +22,7 @@ python tests/check_build_size.py build --size-tool /path/to/xtensa-lx106-elf-siz
 
 ## 桌面端
 
-按[首页步骤](../../README.md)安装依赖。以下测试无需时钟，会验证画笔轨迹、局部填充、撤销重做、停笔刷新、位序、像素处理、示例文件、数据包、超时与旧版本兼容性。
+按[首页步骤](../../README.md)安装依赖。以下测试无需时钟，会验证画笔轨迹、局部填充、撤销重做、停笔刷新、位序、像素处理、示例文件、数据包、超时与旧版本兼容性。[导出测试](../../player/test_export.py) 使用临时生成的画面和静音音轨，检查像素、分辨率、帧率、默认静音、AAC 保留、其他音频转码、取消和防止覆盖源文件。需要 PyAV 支持 libx264 和 AAC 编码。
 
 ```sh
 python -m unittest discover -s player -p "test_*.py" -v

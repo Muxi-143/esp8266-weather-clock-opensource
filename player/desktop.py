@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
 from transport import Clock
 from doodle import Board
+from movie_export import ExportDialog
 
 ASSETS = ROOT / 'samples'
 BUILT = [ASSETS / 'moon.png', ASSETS / 'horse.gif', ASSETS / 'earth.gif']
@@ -59,7 +60,8 @@ class Media:
 
             self.video = av.open(str(self.path), options={'protocol_whitelist': 'file'})
             self.stream = self.video.streams.video[0]
-            self.stream.thread_type = 'AUTO'
+            self.origin = float((self.stream.start_time or 0) * self.stream.time_base)
+            self.stream.codec_context.thread_type = 'AUTO'
             self.length = (
                 float(self.stream.duration * self.stream.time_base)
                 if self.stream.duration
@@ -75,14 +77,14 @@ class Media:
         if self.video:
             n = int(t * 1000)
             if t < self.playhead - 0.12 or t > self.playhead + 1.3:
-                self.video.seek(int(t * 1000000), backward=True)
+                self.video.seek(int((t + self.origin) * 1000000), backward=True)
                 self.decoder = self.video.decode(self.stream)
                 self.playhead = -1
             if self.playhead < t:
                 chosen = None
                 for a in self.decoder:
                     chosen = a
-                    self.playhead = float(a.time or 0)
+                    self.playhead = float(a.time or 0) - self.origin
                     if self.playhead >= t - 0.008:
                         break
                 if chosen is not None:
@@ -259,6 +261,7 @@ class Player:
             )
             self.thumbs.append(self.photo(img, 86, 43))
             m.close()
+        self.export = ExportDialog(self, Media, pixels)
         self.board = Board(self)
         root.bind(
             '<space>',
@@ -431,8 +434,8 @@ class Player:
                 lambda n=n: self.setopt('fps', n),
                 2 if n == self.fps else 0,
             )
-        self.text(44, 610, '空格    预览 / 暂停', 13, MUTED)
-        self.text(44, 636, 'Esc     停止并恢复时钟', 13, MUTED)
+        self.button(38, 596, 234, 44, '导出视频  ·  MP4', self.export.show, 2, 15)
+        self.text(155, 660, '空格 预览 / 暂停    Esc 停止', 12, MUTED, False, 'center')
         self.box(303, 85, 697, 596, PANEL, 16)
         self.text(325, 114, self.title[:28], 17, FG, True)
         self.text(978, 114, '128 × 64    /    1 BIT', 13, MUTED, False, 'e', True)
@@ -800,6 +803,8 @@ class Player:
             self.root.after(8, self.tick)
 
     def close(self):
+        if not self.export.can_close():
+            return
         if not self.board.confirm_close():
             return
         if self.casting:
