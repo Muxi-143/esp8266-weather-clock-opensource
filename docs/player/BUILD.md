@@ -28,6 +28,23 @@ python tests/check_build_size.py build --size-tool /path/to/xtensa-lx106-elf-siz
 python -m unittest discover -s player -p "test_*.py" -v
 ```
 
+## Windows 免安装版
+
+在 Windows x64 上使用 64 位 CPython 3.13（含 Tcl/Tk）。以下命令从项目根目录运行，构建与 v1.0.0-beta.1 相同依赖版本的程序目录。
+
+```powershell
+py -3.13 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install "Pillow==12.3.0" "av==17.1.0" "pyinstaller==6.22.3"
+& $py -m unittest discover -s player -p "test_*.py"
+& $py -m PyInstaller --noconfirm --clean --windowed --onedir --noupx --name "点阵放映室" --paths player --icon player/player.ico --add-data "player/player.ico:." --add-data "player/samples:samples" --hidden-import tkinter.simpledialog --hidden-import av.video.reformatter tools/windows_player.py
+$test = Start-Process -FilePath ".\dist\点阵放映室\点阵放映室.exe" -ArgumentList "--self-test" -WindowStyle Hidden -Wait -PassThru
+if ($test.ExitCode -ne 0) { throw "Player self-test failed" }
+Get-Content "$env:TEMP\oled-player-test.txt"
+```
+
+离线自检会加载 Tk、图标和内置素材，切换画板，再用示例 GIF 生成临时 MP4 并解码。自检不连接时钟。分发时保留整个程序目录和第三方许可。发布页另附第三方库源码和构建配方，普通用户无需下载。请勿将个人配置、视频、设备备份或画作放入发行包。
+
 ## OLED 布局验证
 
 安装支持 C++17 的编译器。将下面两处库路径替换为本机已安装的路径。

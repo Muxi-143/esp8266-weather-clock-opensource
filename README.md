@@ -2,6 +2,10 @@
 
 在 128×64 网格上画画，或把电脑上的图片、GIF 和视频投到 TJ-56-654 天气时钟。电脑负责解码和黑白转换，ESP-01S 每次只接收一帧。点「恢复时钟」或播放到结尾，屏幕就回到时间和天气。
 
+**[下载 Windows 免安装版 · x64](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/OLED-Player-Windows-x64.zip)**　·　[快速入门 PDF](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/Quick-Start.pdf)　·　[时钟固件与校验值](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/tag/v1.0.0-beta.1)
+
+**v1.0.0-beta.1 测试版** · 完整解压后双击 `点阵放映室.exe`，保留旁边的 `_internal` 文件夹。免安装包已包含 Python 和视频解码库，无需另装依赖。程序未签名，建议先核对发布页的 SHA-256。只在电脑上预览、涂鸦和导出无需刷机。
+
 <p align="center"><img src="docs/player/preview.png" width="768" alt="Bad Apple!! 中手持苹果的人物剪影，经 128×64 单色点阵转换的静态预览"></p>
 
 [查看 128×64 原始点阵](docs/player/preview-128x64.png) · 上图截自本地《Bad Apple!!》视频约 00:08.5，按原比例缩放，阈值 128。绿色用于预览，实物颜色取决于 OLED 面板。[作品出处与授权说明](docs/player/CREDITS.md)
@@ -10,7 +14,7 @@
 
 [投屏性能与优化方向](#投屏性能与优化方向) · [时钟与天气轮播](#时钟与天气轮播) · [导出视频](#导出处理后的视频)
 
-## 先在电脑上试一试
+## 从源码启动桌面版
 
 在包含本 README 的项目根目录打开 PowerShell。需要 Python 3.11–3.13，安装时保留 Tcl/Tk。已在 Windows 上测试。
 
@@ -20,7 +24,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe player\desktop.py
 ```
 
-没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。本机预览和时钟投送保持静音，导出 MP4 时可选择保留原声。完整视频和《Bad Apple!!》帧包均未收录。
+使用免安装版或从源码启动后，没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。本机预览和时钟投送保持静音，导出 MP4 时可选择保留原声。完整视频和《Bad Apple!!》帧包均未收录。
 
 ![桌面播放器的素材栏、单色预览、帧率和画面控制](docs/player/desktop.png)
 
@@ -51,7 +55,7 @@ py -3 -m venv .venv
 ## 投到时钟
 
 1. **准备硬件。** 使用 ESP-01S（1 MB Flash）、SSD1306 128×64 I²C 屏幕。TJ-56-654 上 GPIO0 接 SDA，GPIO2 接 SCL。拆装前断电，使用 3.3 V 烧录器并先备份原固件。
-2. **编译本分支。** 按[构建说明](docs/player/BUILD.md)生成固件并核对大小。第一次刷机请参考[上游安装指南](docs/INSTALLATION.md)。如果已装支持网页升级的版本，可用设备的本地升级页和屏幕上的 PIN 上传本分支编译的 `.bin`。上游发布的固件不包含投送功能，切回它会移除本分支的扩展。
+2. **准备固件。** 核对硬件后，在[测试版发布页](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/tag/v1.0.0-beta.1)下载 `TJ-56-654-Firmware.bin` 并核对 SHA-256，或按[构建说明](docs/player/BUILD.md)自行编译。预编译固件尚待实机升级验证。第一次刷机请参考[上游安装指南](docs/INSTALLATION.md)。如果已装支持网页升级的版本，可用设备的本地升级页和屏幕上的 PIN 上传本分支编译的 `.bin`。上游发布的固件不包含投送功能，切回它会移除本分支的扩展。
 3. **连接同一局域网。** 时钟使用 2.4 GHz Wi-Fi。播放器会尝试 `tj56654-clock.local`。如未连接，点击右上角「连接」，输入时钟的局域网 IPv4 地址。
 4. **开始播放。** 选择素材后点「投到时钟」。空格暂停或继续，拖动进度条跳转，Esc 恢复时钟。暂停时播放器定期补发当前画面。模块约 2.8 秒没收到有效帧就会退出投送。夜间息屏和维护 PIN 优先显示。
 
