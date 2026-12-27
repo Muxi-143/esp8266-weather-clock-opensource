@@ -364,6 +364,7 @@ void ICACHE_FLASH_ATTR updateDisplayRotation() {
   }
   wakeDisplay();
   applyBrightness(night ? featureSettings.night_brightness : config.brightness);
+  if (pollPlayer()) return;
   if (!isModeEnabled(displayMode)) { displayMode = 0; inTransition = false; invalidateDisplay(); }
   if (inTransition && !isModeEnabled(nextDisplayMode)) { inTransition = false; invalidateDisplay(); }
   uint8_t duration = displayMode == UV_SCREEN ? featureSettings.screen_uv_sec :

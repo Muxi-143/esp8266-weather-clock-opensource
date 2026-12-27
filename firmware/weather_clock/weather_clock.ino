@@ -176,7 +176,6 @@ void ICACHE_FLASH_ATTR loadConfig() {
 
   if (tempConfig.magic == CONFIG_MAGIC) {
     config = tempConfig;
-    Serial.println("Valid configuration loaded from EEPROM");
   } else {
     Serial.println("Invalid EEPROM data, using defaults");
     config.magic = CONFIG_MAGIC;
@@ -185,11 +184,6 @@ void ICACHE_FLASH_ATTR loadConfig() {
 
   EEPROM.end();
 
-  Serial.println("Configuration:");
-  Serial.printf("  Magic: 0x%08X %s\n", config.magic, config.magic == CONFIG_MAGIC ? "OK" : "INVALID");
-  Serial.printf("  SSID: %s\n", config.ssid);
-  Serial.printf("  Timezone: %ld\n", config.timezone_offset);
-  Serial.printf("  Hostname: %s\n", config.hostname);
 }
 
 void ICACHE_FLASH_ATTR saveConfig() {
@@ -198,7 +192,6 @@ void ICACHE_FLASH_ATTR saveConfig() {
   EEPROM.commit();
   EEPROM.end();
 
-  Serial.println("Configuration saved!");
 }
 
 // ============ OTA setup ============
@@ -209,8 +202,6 @@ void ICACHE_FLASH_ATTR setupOTA() {
   ArduinoOTA.setPassword(maintenancePassword());
 
   ArduinoOTA.onStart([]() {
-    String type = (ArduinoOTA.getCommand() == U_FLASH) ? "sketch" : "filesystem";
-    Serial.println("Start OTA updating " + type);
     clearDisplay();
     showUpdateProgress(0);
   });
@@ -222,21 +213,14 @@ void ICACHE_FLASH_ATTR setupOTA() {
 
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
     int percent = total ? (uint64_t(progress) * 100 / total) : 0;
-    Serial.printf("Progress: %u%%\r", percent);
     showUpdateProgress(percent);
   });
 
   ArduinoOTA.onError([](ota_error_t error) {
-    Serial.printf("Error[%u]: ", error);
-    if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
-    else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
-    else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
-    else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
-    else if (error == OTA_END_ERROR) Serial.println("End Failed");
+    Serial.printf("OTA error %u\n", error);
   });
 
   ArduinoOTA.begin();
-  Serial.println("OTA ready");
 }
 
 // ============ Setup ============
@@ -250,25 +234,17 @@ void setup() {
   randomSeed(ESP.getChipId() ^ micros());
 
   Serial.println("\n\nTJ-56-654 NTP Clock with OTA v" FIRMWARE_VERSION);
-  Serial.println("==========================================");
-  Serial.println("Display: GM009605v4.3 OLED 128x64 (SSD1306 I2C)");
 
   // Initialize I2C
   Wire.begin(I2C_SDA, I2C_SCL);
 
   // Initialize OLED display
-  Serial.print("Initializing OLED at 0x");
-  Serial.println(OLED_ADDRESS, HEX);
 
   if(!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
     Serial.println("OLED initialization FAILED!");
     if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3D)) {
       Serial.println("OLED not found at 0x3C or 0x3D!");
-    } else {
-      Serial.println("OLED found at 0x3D");
     }
-  } else {
-    Serial.println("OLED initialized successfully!");
   }
 
   // Apply persisted orientation/brightness before the first rendered frame.
@@ -304,7 +280,6 @@ void setup() {
   // Start normal display immediately; the PIN is shown only on user request.
   ipDisplayUntil = 0;
   invalidateDisplay();
-  Serial.println("Setup complete!");
 }
 
 // ============ Loop ============
@@ -332,15 +307,11 @@ void loop() {
     }
 
     if (wifiConnState == WIFI_CONN_FAILED && wifiRetry.isRetryTime()) {
-      Serial.printf("WiFi retry attempt (backoff level %d)...\n", wifiRetry.currentRetry);
 
       if (wifiRetry.currentRetry >= 5 && WiFi.getMode() != WIFI_AP_STA) {
-        Serial.println("Enabling fallback AP (dual mode)");
         // Must set mode BEFORE WiFi.begin() — begin() resets mode to STA killing the AP
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAP("TJ56654-Setup", "12345678");
-        Serial.print("Fallback AP IP: ");
-        Serial.println(WiFi.softAPIP());
       }
 
       // Reconnect STA side without changing mode (preserves AP_STA if active)
@@ -381,7 +352,6 @@ void loop() {
     EEPROM.commit();
     EEPROM.end();
     resetCounterCleared = true;
-    Serial.println("Boot counter cleared — stable operation confirmed");
   }
 
   // Blink colon every second

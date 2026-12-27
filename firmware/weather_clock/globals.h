@@ -127,6 +127,10 @@ uint32_t weatherSourceAge();
 bool externalCardActive();
 bool controlDisplay(const char* action, int screen);
 
+void setupPlayer();
+bool pollPlayer();
+bool playerActive();
+
 // Web server functions (web_server.cpp)
 void ICACHE_FLASH_ATTR setupWebServer();
 void setupWebUpdate();

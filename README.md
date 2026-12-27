@@ -1,212 +1,48 @@
-# Reverse Engineering a €5 AliExpress Weather Clock: A Security Story
+# 点阵放映室 · ESP8266 OLED Player
 
-<p align="center">
-  <a href="https://github.com/petrochen/esp8266-weather-clock-opensource/releases">
-    <img src="https://img.shields.io/github/v/release/petrochen/esp8266-weather-clock-opensource?style=flat-square&label=Release&color=green" alt="Release">
-  </a>
-  <a href="https://github.com/petrochen/esp8266-weather-clock-opensource/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/petrochen/esp8266-weather-clock-opensource?style=flat-square&label=License&color=blue" alt="License">
-  </a>
-  <a href="https://github.com/petrochen/esp8266-weather-clock-opensource/issues">
-    <img src="https://img.shields.io/github/issues/petrochen/esp8266-weather-clock-opensource?style=flat-square&label=Issues&color=orange" alt="Issues">
-  </a>
-  <img src="https://img.shields.io/badge/ESP8266-ESP--01S-blue?style=flat-square" alt="Hardware">
-</p>
+把电脑上的图片、GIF 或视频投到 TJ-56-654 天气时钟。电脑负责解码和黑白转换，ESP-01S 每次只接收一帧。点「恢复时钟」或播放到结尾，屏幕就回到时间和天气。
 
-## TL;DR
+<p align="center"><img src="docs/player/preview.png" width="768" alt="Bad Apple!! 中手持苹果的人物剪影，经 128×64 单色点阵转换的静态预览"></p>
 
-I bought a cute weather clock kit from AliExpress ([TJ-56-654](https://pt.aliexpress.com/item/1005008333782531.html)) and discovered it was **leaking my WiFi password in plaintext** to anyone within radio range. So I ripped out the firmware, wrote my own, and ended up with a clock I could inspect, configure and update over WiFi. No weather API key required. No WiFi password on the settings page.
+[查看 128×64 原始点阵](docs/player/preview-128x64.png) · 上图截自本地《Bad Apple!!》视频约 00:08.5，按原比例缩放，阈值 128。绿色用于预览，实物颜色取决于 OLED 面板。[作品出处与授权说明](docs/player/CREDITS.md)
 
-What started as a security fix has become a little **open-source desk clock**:
-WiFi time, weather without an API key, readable OLED screens and a compact web
-panel. Everything still runs on the original **ESP-01S with 1MB flash**.
+**本项目是社区衍生版本。** 时钟固件来自 [Andrey Petrochenko（petrochen）的原项目](https://github.com/petrochen/esp8266-weather-clock-opensource/tree/v1.11.1)，基于 [v1.11.1](https://github.com/petrochen/esp8266-weather-clock-opensource/releases/tag/v1.11.1)。保留了原有的天气、校时、网页设置和维护 PIN。本分支增加桌面播放器、局域网传输和实验性拍摄模式。可查阅[原项目 README](README.upstream.md) 和 [MIT 许可证](LICENSE)。
 
-[![Animated 1.11 beta screen tour: time and weather, daytime UV, comfort, rain, forecast, wind, sun times and a Home Assistant card](images/clock-demo.gif)](https://github.com/petrochen/esp8266-weather-clock-opensource/blob/d0160e765f243cfb2441c639ccc5eb89cc4e54cd/docs/OLED_PREVIEWS.md)
+## 先在电脑上试一试
 
-*Rendered by the actual firmware with sample data. Extra screens
-are opt-in. [Still image](images/clock-demo-poster.png).*
+在包含本 README 的项目根目录打开 PowerShell。需要 Python 3.11–3.13，安装时保留 Tcl/Tk。已在 Windows 上测试。
 
-### Choose your firmware
-
-| | Version | What you get |
-| --- | --- | --- |
-| **Stable** | [1.11.1](https://github.com/petrochen/esp8266-weather-clock-opensource/releases/tag/v1.11.1) | Time, weather, sunrise/sunset, daytime UV and more weather screens, night schedule, Home Assistant cards, GitHub updates with version selection, web interface in English / Italiano / Deutsch / Français |
-| **Previous stable** | [1.10.0](https://github.com/petrochen/esp8266-weather-clock-opensource/releases/tag/v1.10.0) | Time, weather, sunrise/sunset, night schedule, compact web settings and PIN-protected file uploads |
-
-**1.11.0** adds today's UV peak and tomorrow's maximum, feels-like temperature and
-outdoor humidity, hourly rain probability, two-day highs/lows, wind direction and a
-combined time-and-weather screen. Choose the pages you want, set their timing, or
-send a short-lived card from Home Assistant. The web interface speaks English,
-Italiano, Deutsch and Français; pick the language at the top of Settings.
-
-**Updates from the web panel:** choose a specific Stable or Beta version, reinstall
-or roll back with your six-digit PIN, and see which features will be lost before
-installing. The browser downloads and checks the image; the clock confirms its
-version after restarting. [Release notes](docs/releases/v1.11.0.md)
-· [Update and rollback guide](docs/UPDATES.md)
-· [Home Assistant](docs/HOME_ASSISTANT.md).
-
-**First installation?** Start with the [flashing guide](docs/INSTALLATION.md).
-The default branch (`main`) builds **1.11.1**; older releases are on their tags. A normal update needs only the firmware `.bin`, not a filesystem
-image. For release notifications, choose **Watch → Custom → Releases**.
-
-**Here for the story?** Read on.
-
-- [Choose your firmware](#choose-your-firmware)
-- [The discovery](#the-discovery-when-smart-means-insecure)
-- [The investigation](#the-investigation)
-- [The solution](#the-solution-custom-firmware)
-- [Try it on your clock](#try-it-on-your-clock)
-- [Security, without the marketing](#security-without-the-marketing)
-- [Documentation & contributing](#documentation--contributing)
-
-## The Discovery: When "Smart" Means "Insecure"
-
-It started innocently enough. I ordered what looked like a fun DIY electronics project: an ESP8266-based weather clock with a transparent acrylic case and an OLED display. The listing promised WiFi weather updates, a three-day forecast, temperature, humidity and date/time. All for about €5.
-
-What it didn't mention was the setup page.
-
-You connected to the device's access point, entered your home WiFi credentials, and the clock joined your network. Fair enough. Except **the setup AP stayed active in parallel, and the configuration page displayed the WiFi password in plaintext**.
-
-Anyone nearby who could join that AP using its default password could open `192.168.4.1`, read the credentials and join the home network. This is a textbook example of poor IoT security design. No thanks.
-
-The original firmware also depended on a QWeather account and API key, offered little customization, and had no OTA update path I could use. Closed-source firmware made it hard to find out what else was going on.
-
-## The Investigation
-
-The transparent case made inspection easy — just unscrew the brass standoffs. Inside was a socketed ESP-01S, a four-wire OLED display and no local temperature or humidity sensor. Those readings came from the weather service.
-
-| Part | What I found |
-| --- | --- |
-| Board | TJ-56-654 |
-| MCU | ESP-01S / ESP8266EX, 1MB flash |
-| Display | GM009605v4.3, 128×64 I²C OLED; SSD1306 driver |
-| Power | 5V Micro-USB to the board; **3.3V at the ESP-01S** |
-| Case | Transparent acrylic, about 40×40×43mm |
-
-A 3.3V USB-to-serial adapter and a few jumper wires were enough for the first flash. The ESP-01S comes out of its socket, so there is no need to solder programming wires to the board. After that, updates can happen over WiFi. The [flashing guide](docs/INSTALLATION.md#hardware-connection) has the wiring and boot-mode steps.
-
-One hardware quirk cost more time than it should have: **the I²C pins aren't the ones most ESP8266 examples use**.
-
-```cpp
-Wire.begin(0, 2);  // SDA=GPIO0, SCL=GPIO2 on this board
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r player\requirements.txt
+.\.venv\Scripts\python.exe player\desktop.py
 ```
 
-The display is normally at `0x3C`; the firmware also tries `0x3D`. If you're porting this to another board, start with the [hardware notes](docs/HARDWARE.md).
+没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。桌面端用 PyAV 读取视频画面，不处理音频。完整视频和《Bad Apple!!》帧包均未收录。
 
-## The Solution: Custom Firmware
+![桌面播放器的素材栏、单色预览、帧率和画面控制](docs/player/desktop.png)
 
-I decided to write a replacement I could understand and keep improving. The goal was still a small clock on a desk — not another cloud account to maintain.
+## 投到时钟
 
-| Feature | What it does |
+1. **准备硬件。** 使用 ESP-01S（1 MB Flash）、SSD1306 128×64 I²C 屏幕。TJ-56-654 上 GPIO0 接 SDA，GPIO2 接 SCL。拆装前断电，使用 3.3 V 烧录器并先备份原固件。
+2. **编译本分支。** 按[构建说明](docs/player/BUILD.md)生成固件并核对大小。第一次刷机请参考[上游安装指南](docs/INSTALLATION.md)。如果已装支持网页升级的版本，可用设备的本地升级页和屏幕上的 PIN 上传本分支编译的 `.bin`。上游发布的固件不包含投送功能，切回它会移除本分支的扩展。
+3. **连接同一局域网。** 时钟使用 2.4 GHz Wi-Fi。播放器会尝试 `tj56654-clock.local`。如未连接，点击右上角「连接」，输入时钟的局域网 IPv4 地址。
+4. **开始播放。** 选择素材后点「投到时钟」。空格暂停或继续，拖动进度条跳转，Esc 恢复时钟。暂停时播放器定期补发当前画面。模块约 2.8 秒没收到有效帧就会退出投送。夜间息屏和维护 PIN 优先显示。
+
+| 画面 | 建议起点 |
 | --- | --- |
-| 🌐 Time & connection | WiFi setup portal, asynchronous NTP/DNS, reconnect backoff, configurable timezone and European DST rules |
-| 🌦️ Weather | Open-Meteo temperature, condition icons, wind and calculated sunrise/sunset; no API key |
-| 📺 Display | Rotating time, weather and sun screens; brightness, orientation and an optional night schedule |
-| 🔄 Updates | Browser upload with a six-digit PIN; ArduinoOTA remains available |
-| 🖥️ Web interface | Compact desktop/mobile panel in English, Italiano, Deutsch or Français, with grouped settings, Save/Discard, PIN updates and on-demand diagnostics |
-| 🔌 Integrations | Local JSON API for time, weather, settings and device status |
+| 黑白剪影 | 完整显示、阈值 128、关闭抖动，选 15 fps |
+| 照片或灰度视频 | 开启灰阶抖动，再调整阈值 |
+| 手机拍屏有滚动黑条 | 先试 30 fps 录像、1/30 秒快门。实验性拍摄模式会临时提高面板扫描频率，停止后恢复。效果取决于相机和面板 |
 
-Weather failures keep the last good reading, marked as stale. Time and weather requests recover through bounded retries. The clock can show an unsynchronized-time placeholder instead of pretending an epoch is the current time.
+## 实测与限制
 
-The web page is compressed in flash, with no framework, external font or separate filesystem image. Seconds tick in the browser; the visible dashboard requests fresh data once a minute. The network state machines are asynchronous, but startup provisioning, HTTP serving, OLED transfers and firmware updates still have synchronous work. It's a small ESP8266, not a promise of zero blocking.
+早期 `1.11.1-p1` 在接入 OLED 的 ESP-01S 上分别测试了 60 帧和 40 帧。10 fps 档约 9.75 fps，15 fps 档约 14.88 fps，100 帧均收到确认。这里统计的是模块执行刷屏后返回的确认，不能代表相机看到的刷新频率。
 
-### Next: time first, more weather when you want it
+本分支的 `1.11.1-player.2` 已通过编译和容量检查。**拍摄模式仍待实机验证**。新客户端可向 p1 投送普通画面，拍摄开关需要新版固件。建议仅在可信局域网使用，禁止将 HTTP 和 UDP 端口映射到公网。详见[传输协议和边界](docs/player/PROTOCOL.md)。
 
-**1.11.0** adds a time-and-weather page, outdoor comfort, hourly rain
-probability, two-day min/max, a dedicated daytime UV peak page, wind direction
-and a moon at night. UV shows today, its level and tomorrow’s expected maximum. Presets,
-per-screen timing and optional night dimming keep these useful on a tiny screen.
-Home Assistant can send a room reading as a short card that expires automatically.
-The compact web panel gains import preview, city search and display controls.
+## 目录
 
-Existing settings and PINs are preserved; the new pages are opt-in. Details are in the
-[release notes](docs/releases/v1.11.0.md) and the [integration guide](docs/HOME_ASSISTANT.md).
-
-### What's new in 1.10.0?
-
-The stable release brings **PIN-only updates**, a redesigned web interface, optional night mode, saved orientation before the startup screen, and small weather icons with corrected condition mapping. It also fixes weather/DNS recovery, empty uploads and the zero-brightness regression from an intermediate development build.
-
-The PIN appears on the physical display only when requested. There is no PIN screen or extra waiting period at startup. Night mode is off by default; showing a PIN temporarily wakes the display.
-
-I redrew the weather icons pixel by pixel. At **16×16**, a filled cloud looked more like a blob, so it now has a hollow outline; rain, snow and lightning have distinct shapes. All eight icons together use **256 bytes in flash**.
-
-[![Eight native 16×16 weather icons: clear, partly cloudy, overcast, fog, rain, snow, thunderstorm and unknown](images/weather-icons-strip.png)](images/weather-icons.png)
-
-*Enlarged without smoothing, with native-size samples underneath. Click for the before/after comparison and full OLED layouts.*
-
-Rendering every screen uncovered a few less obvious problems: a long city lost
-both ends, `No Data` dropped its last letter onto another line, and a quarter-turn
-made text collide. The refreshed **v1.10.0** fits the actual display dimensions,
-reads names such as `Portimão` and `Санкт-Петербург`, and adds AM/PM. Wi-Fi now has
-moving waves with a `Connecting` label; sunrise and sunset have little suns above
-the horizon. The full [screen gallery](docs/OLED_PREVIEWS.md) includes all 51
-scenarios in four orientations, before and after.
-
-[![Revised clock, long city, sunrise/sunset and Wi-Fi screens](images/oled-preview-strip.png)](docs/OLED_PREVIEWS.md)
-
-Four improvements were adapted from Stibax's fork, while retaining this project's newer network and settings code. See the [backport notes](docs/BACKPORTS.md), [release notes](docs/releases/v1.10.0.md) and [full changelog](CHANGELOG.md).
-
-## Try It on Your Clock
-
-**First installation:** use a **3.3V** USB-to-serial adapter and the [installation guide](docs/INSTALLATION.md). The build target is Generic ESP8266, **1MB / 64KB filesystem, DIO, 80MHz**. The ESP-01S itself is not 5V tolerant.
-
-After flashing, connect to **TJ56654-Setup** with the setup password `12345678`, then open `http://192.168.4.1` and choose your 2.4GHz WiFi network. Once connected, use the address shown by your router or `http://tj56654-clock.local/` where mDNS is available.
-
-![WiFi connection demo: moving waves, connection details, then the beta time-and-weather screen](images/wifi-demo.gif)
-
-*From connecting to the clock. Sample network details; timing is edited for
-readability, not a startup benchmark. The final combined screen is optional.
-[Still image](images/wifi-demo-poster.png).*
-
-**Already running this firmware?** Open `/update`, choose the clock's `.bin`, press **Show PIN on clock**, enter the six digits, then choose **Upload & restart**. The current installed version handles that first upload, so an older version can still require its existing login/code. The new page appears after the update.
-
-**Already on a 1.11 beta (beta.2 or newer)?** Open **Update**, choose **Stable**
-and install **v1.11.1** with your PIN, without downloading a file yourself. Reload
-the page after the restart. Going back to beta.1 or 1.10.0 removes GitHub updating;
-you will need a manual BIN upload to return. See the [compatibility guide](docs/UPDATES.md).
-
-The normal update needs **one firmware file**. The web interface is inside it; leave the advanced Filesystem option alone unless you have a separate filesystem image for a specific reason.
-
-Settings live at `/config`. Display, location, intervals and night mode apply when saved; changes to WiFi credentials, hostname or NTP server restart the clock. See the [user guide](docs/USAGE.md) for schedules, PINs, recovery and settings backup.
-
-## Security, Without the Marketing
-
-The original leak was the reason for this project, so the distinction matters:
-
-- **WiFi passwords stay out of the settings page, JSON export and application logs.** A blank password field keeps the saved password.
-- **Updates, restart and full reset need the device's PIN.** It is random, stored across restarts and updates, and shown only on the OLED when requested.
-- **Ordinary settings and read-only APIs are open on the local network.** That's intentional for these home clocks.
-- **This is local HTTP, not HTTPS.** The setup/recovery AP has a shared default password, and secrets are stored on the device without encryption. Keep these interfaces on a trusted network; the PIN is not Internet-facing authentication.
-
-Normal operation uses station mode. Setup or connection failure can enable an AP; the 180-second WiFiManager portal timeout is not a timeout for every fallback AP. Details and recovery paths are in the [installation guide](docs/INSTALLATION.md#recovery-and-reset).
-
-## Documentation & Contributing
-
-The README tells the story. These pages hold the instructions and reference material:
-
-| If you want to… | Read |
-| --- | --- |
-| Install, update or recover a clock | [Installation](docs/INSTALLATION.md) |
-| Use the web pages, night schedule and PIN | [User guide](docs/USAGE.md) |
-| Connect scripts or a home automation system | [API reference](docs/API.md) and [Home Assistant](docs/HOME_ASSISTANT.md) |
-| Check wiring and memory layout | [Hardware](docs/HARDWARE.md) |
-| Understand timers, state machines and storage | [Architecture](docs/ARCHITECTURE.md) |
-| Build, test or prepare a release | [Contributing](CONTRIBUTING.md) and [validation](docs/VALIDATION.md) |
-| See changes and their sources | [Changelog](CHANGELOG.md) and [fork backports](docs/BACKPORTS.md) |
-
-Bug reports, tested fixes and small improvements are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Please distinguish a successful build from a successful test on the clock — both matter, and the [validation notes](docs/VALIDATION.md) record what has actually been checked.
-
-## Credits
-
-**Hardware:** TJ-56-654 Weather Clock Kit. **Firmware:** written from scratch with love and frustration.
-
-Built with [ESP8266 Arduino Core](https://github.com/esp8266/Arduino), [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library), [Adafruit SSD1306](https://github.com/adafruit/Adafruit_SSD1306), [WiFiManager](https://github.com/tzapu/WiFiManager), [ArduinoJson](https://github.com/bblanchon/ArduinoJson), [ESPAsyncTCP](https://github.com/me-no-dev/ESPAsyncTCP) and [AsyncHTTPRequest_Generic](https://github.com/khoih-prog/AsyncHTTPRequest_Generic). Weather comes from [Open-Meteo](https://open-meteo.com/).
-
-Thanks to the people reporting bugs and sharing fixes in forks, especially Stibax for the [adapted improvements](docs/BACKPORTS.md). Tools of the trade: Arduino IDE, a USB-to-serial adapter, and lots of coffee ☕.
-
-## License
-
-[MIT](LICENSE). Do something useful with it, keep the license notice, and consider sharing your improvements — that's how we make IoT better.
-
-**Author:** apetrochenko
+- [固件](firmware/weather_clock) · [收帧与显示控制](firmware/weather_clock/player.cpp)
+- [桌面端](player/desktop.py) · [传输模块](player/transport.py) · [离线测试](player/test_player.py)
+- [构建与验证](docs/player/BUILD.md) · [署名和素材来源](docs/player/CREDITS.md)

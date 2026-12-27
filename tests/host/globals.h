@@ -5,6 +5,7 @@
 #include <array>
 #include <ctime>
 
+inline bool pollPlayer() { return false; }
 inline uint32_t fakeMillis = 20000;
 inline unsigned long millis() { return fakeMillis; }
 struct SerialMock {

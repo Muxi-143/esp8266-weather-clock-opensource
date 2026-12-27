@@ -55,7 +55,15 @@ jobs:
       - name: Package verified firmware
         env:
           BUILD_REVISION: ${{ github.sha }}
-        run: python3 tools/package_firmware.py build/weather_clock.ino.bin --revision "$BUILD_REVISION"
+        run: python3 tools/package_firmware.py build/weather_clock.ino.bin --release --revision "$BUILD_REVISION"
+      - name: Verify the packaged release target, version and checksum
+        env:
+          BUILD_REVISION: ${{ github.sha }}
+        run: |
+          version=$(awk '$2 == "FIRMWARE_VERSION" {gsub(/"/, "", $3); print $3}' firmware/weather_clock/config.h)
+          python3 tests/check_firmware_package.py build/artifacts build/weather_clock.ino.bin --version "$version" --revision "$BUILD_REVISION" --target 'ESP-01S, 1MB / 64KB filesystem, DIO, 80 MHz'
+      - name: Reject damaged firmware and unsupported release flash frequency
+        run: python3 tests/test_package_validation.py build/weather_clock.ino.bin "$HOME/.arduino15/packages/esp8266/hardware/esp8266/3.1.2/tools/elf2bin.py"
       - name: Upload firmware and checksum
         uses: actions/upload-artifact@v4
         with:
@@ -70,3 +78,18 @@ jobs:
           path: build/display-preview/
           if-no-files-found: error
           retention-days: 30
+  # Community build: checked on every push, but separate from `verify` so that it
+  # never blocks packaging of the Arduino CLI release binary.
+  platformio:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned PlatformIO
+        run: python3 -m pip install platformio==6.2.0
+      - name: Compile ESP-01S 1 MB with PlatformIO
+        run: python3 -m platformio run -e esp01s
+      - name: Check flash and instruction memory budgets
+        run: python3 tests/check_build_size.py .pio/build/esp01s --binary firmware.bin --elf firmware.elf --size-tool "$HOME/.platformio/packages/toolchain-xtensa/bin/xtensa-lx106-elf-size"

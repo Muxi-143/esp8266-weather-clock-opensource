@@ -125,6 +125,8 @@ void ICACHE_FLASH_ATTR handleAPIStatus() {
   displayInfo["night_active"] = isNightModeActive();
   displayInfo["night_dim"] = bool(featureSettings.night_action);
   displayInfo["screen"] = displayMode;
+  displayInfo["player_protocol"] = 2;
+  displayInfo["playing"] = playerActive();
   displayInfo["paused"] = displayPaused;
   for (uint8_t i = 0; i < DISPLAY_MODE_COUNT; ++i) displayInfo["available"].add(isModeEnabled(i));
   unitsInfo["temperature"] = featureSettings.temperature_unit;
@@ -367,7 +369,6 @@ void ICACHE_FLASH_ATTR handleI2CScan() {
   json += "\"0x3D\":\"" + String(Wire.endTransmission() == 0 ? "FOUND" : "not found") + "\"";
   json += "}}}";
 
-  Serial.println("I2C Scan results: " + json);
 
   server.send(200, "application/json", json);
 }
@@ -398,11 +399,10 @@ void ICACHE_FLASH_ATTR setupWebServer() {
   server.on("/api/reboot", HTTP_POST, handleReboot);
   server.on("/api/i2c-scan", HTTP_GET, handleI2CScan);
 
+  setupPlayer();
   server.begin();
-  Serial.println("Web server started");
 
   if (MDNS.begin(config.hostname)) {
-    Serial.printf("mDNS responder started: %s.local\n", config.hostname);
     MDNS.addService("http", "tcp", 80);
   }
 }

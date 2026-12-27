@@ -16,15 +16,9 @@ void ICACHE_FLASH_ATTR processWiFiConnection() {
     invalidateDisplay();
     wifiRetry.reset();
     internetConnected = true;
-    Serial.println("\nWiFi connected!");
-    Serial.print("SSID: ");
-    Serial.println(WiFi.SSID());
-    Serial.print("IP: ");
-    Serial.println(WiFi.localIP());
 
     // Disable fallback AP if it was enabled
     if (WiFi.getMode() == WIFI_AP_STA) {
-      Serial.println("Disabling fallback AP (back to STA mode)");
       WiFi.softAPdisconnect(true);
       WiFi.mode(WIFI_STA);
     }
@@ -45,8 +39,6 @@ void ICACHE_FLASH_ATTR processWiFiConnection() {
     wifiRetry.scheduleRetry();
     unsigned long nextRetryMs = wifiRetry.getBackoffDelay();
 
-    Serial.printf("\nWiFi connection failed. Retry in %lu seconds\n", nextRetryMs / 1000);
-
     wifiConnState = WIFI_CONN_FAILED;
     invalidateDisplay();
     internetConnected = false;
@@ -55,17 +47,10 @@ void ICACHE_FLASH_ATTR processWiFiConnection() {
     return;
   }
 
-  // Still connecting
-  static unsigned long lastDot = 0;
-  if (millis() - lastDot > 500) {
-    Serial.print(".");
-    lastDot = millis();
-  }
 }
 
 // WiFi setup (SYNCHRONOUS in setup(), async reconnect in loop())
 void ICACHE_FLASH_ATTR setupWiFi() {
-  Serial.println("WiFi Setup - Synchronous for initial connection");
 
   WiFi.hostname(config.hostname);
   WiFi.mode(WIFI_STA);
@@ -75,29 +60,17 @@ void ICACHE_FLASH_ATTR setupWiFi() {
   // networks (e.g. public hotspots) that would be preferred over the user's
   // network, and a successful connect would overwrite config.ssid (issue #3).
   if (strlen(config.ssid) == 0) {
-    Serial.println("No SSID configured, trying SDK-stored credentials...");
     WiFi.begin();
 
     // SYNCHRONOUS wait for connection (max 10 seconds)
-    Serial.print("Connecting to WiFi");
     int attempts = 0;
     while (WiFi.status() != WL_CONNECTED && attempts < 20) {
       showWiFiConnecting(attempts);
       delay(500);
-      Serial.print(".");
       attempts++;
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-      Serial.println("\nWiFi connected!");
-      Serial.print("SSID: ");
-      Serial.println(WiFi.SSID());
-      Serial.print("IP: ");
-      Serial.println(WiFi.localIP());
-      Serial.print("Gateway: ");
-      Serial.println(WiFi.gatewayIP());
-      Serial.print("DNS: ");
-      Serial.println(WiFi.dnsIP());
 
       // Persist the password too, not just the SSID. The SDK keeps the
       // password in its own flash area, but every later boot reads
@@ -116,7 +89,6 @@ void ICACHE_FLASH_ATTR setupWiFi() {
 
   // Try 2: If we have EEPROM credentials, try those (M2: support open networks)
   if (strlen(config.ssid) > 0) {
-    Serial.println("\nTrying EEPROM credentials...");
     if (strlen(config.password) > 0) {
       WiFi.begin(config.ssid, config.password);
     } else {
@@ -127,12 +99,10 @@ void ICACHE_FLASH_ATTR setupWiFi() {
     while (WiFi.status() != WL_CONNECTED && attempts < 20) {
       showWiFiConnecting(attempts);
       delay(500);
-      Serial.print(".");
       attempts++;
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-      Serial.println("\nWiFi connected via EEPROM credentials!");
       showIP();
       wifiConnState = WIFI_CONN_CONNECTED;
       invalidateDisplay();
@@ -142,30 +112,19 @@ void ICACHE_FLASH_ATTR setupWiFi() {
 
   // No stored credentials - use WiFiManager
   if (strlen(config.ssid) == 0) {
-    Serial.println("\nNo saved credentials, using WiFiManager...");
     WiFiManager wifiManager;
     wifiManager.setConfigPortalTimeout(180);
 
     // Show AP mode indicator
     showSetupScreen(false);
 
-    Serial.println("Attempting WiFiManager auto-connect...");
     if (!wifiManager.autoConnect("TJ56654-Setup", "12345678")) {
-      Serial.println("WiFi connection failed. Starting fallback AP...");
       WiFi.mode(WIFI_AP);
       WiFi.softAP("TJ56654-Clock", "12345678");
-      Serial.print("Fallback AP IP: ");
-      Serial.println(WiFi.softAPIP());
       wifiConnState = WIFI_CONN_CONNECTED;
       invalidateDisplay();
       return;
     }
-
-    Serial.println("WiFi connected via WiFiManager!");
-    Serial.print("SSID: ");
-    Serial.println(WiFi.SSID());
-    Serial.print("IP: ");
-    Serial.println(WiFi.localIP());
 
     // Save both SSID and password (issue #12): WiFiManager stores them in the
     // SDK flash, but the next boot connects from config.* only.
@@ -180,7 +139,6 @@ void ICACHE_FLASH_ATTR setupWiFi() {
   }
 
   // We have credentials but WiFi is not available
-  Serial.println("\nWiFi not available. Will retry in background.");
   wifiConnState = WIFI_CONN_FAILED;
   wifiRetry.scheduleRetry();
   showNoWiFi(wifiRetry.getBackoffDelay() / 1000);
