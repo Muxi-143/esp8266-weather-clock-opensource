@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import av
 from desktop import BUILT, Media, pixels
-from movie_export import Cancelled, Options, export_mp4
+from movie_export import Cancelled, Options, _video_frame, export_mp4
 from PIL import Image, ImageDraw
 
 
@@ -107,6 +107,27 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(stream.frames, 15)
             self.assertEqual(next(movie.decode(stream)).to_image().size, (1280, 640))
         self.progress.assert_called_with(15, 15)
+
+    def test_pixel_boundaries_and_palette(self):
+        bitmap = Image.new('L', (128, 64))
+        bitmap.putdata([255 * ((x + y) % 2) for y in range(64) for x in range(128)])
+        for scale in (1, 10, 15):
+            for mint in (False, True):
+                with self.subTest(scale=scale, mint=mint):
+                    convert = av.video.reformatter.VideoReformatter()
+                    frame = _video_frame(bitmap, scale, mint, convert)
+                    self.assertEqual(frame.format.name, 'yuv420p')
+                    rgb = frame.to_image()
+                    expected = bitmap.resize(
+                        (128 * scale, 64 * scale), Image.Resampling.NEAREST
+                    )
+                    actual = rgb.convert('L').point([0] * 128 + [255] * 128)
+                    self.assertEqual(actual.tobytes(), expected.tobytes())
+                    if scale > 1:
+                        white = rgb.getpixel((scale + scale // 2, scale // 2))
+                        target = (208, 255, 236) if mint else (255, 255, 255)
+                        for value, channel in zip(white, target):
+                            self.assertAlmostEqual(value, channel, delta=4)
 
     def test_abort_preserves_old_file(self):
         self.path.write_bytes(b'original')

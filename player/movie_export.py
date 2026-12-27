@@ -12,7 +12,7 @@ from fractions import Fraction
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from PIL import Image, ImageOps
+from PIL import ImageOps
 
 
 @dataclass(frozen=True)
@@ -81,6 +81,28 @@ def _audio_packets(av, source, target, start, end, cancel):
     return packets()
 
 
+def _video_frame(bitmap, scale, mint, convert):
+    """Color and scale only once, from the 128x64 source into encoder planes."""
+    import av
+    from av.video.reformatter import Interpolation
+
+    if mint:
+        # Keep the palette at native size. Avoid creating a full-size RGB image.
+        frame = av.VideoFrame.from_image(
+            ImageOps.colorize(bitmap, '#080E13', '#D0FFEC')
+        )
+    else:
+        frame = av.VideoFrame(128, 64, 'gray')
+        frame.planes[0].update(bitmap.tobytes())
+    return convert.reformat(
+        frame,
+        width=128 * scale,
+        height=64 * scale,
+        format='yuv420p',
+        interpolation=Interpolation.POINT,
+    )
+
+
 def export_mp4(options, destination, media_type, pixels, cancel, progress):
     """Write to a sibling temporary file. Replace the destination only on success."""
     import av
@@ -123,11 +145,12 @@ def export_mp4(options, destination, media_type, pixels, cancel, progress):
             video.codec_context.height = 64 * o.scale
             video.codec_context.pix_fmt = 'yuv420p'
             video.codec_context.options = {
-                'preset': 'veryfast',
+                'preset': 'superfast',
                 'crf': '10',
                 'tune': 'animation',
             }
             video.codec_context.thread_count = 3
+            convert = av.video.reformatter.VideoReformatter()
             track = iter(())
             if audio is not None:
                 start = (media.stream.start_time or 0) * Fraction(
@@ -151,16 +174,7 @@ def export_mp4(options, destination, media_type, pixels, cancel, progress):
                 if src is None:
                     raise ValueError('无法读取视频画面。')
                 bitmap = pixels(src, o.fit, o.level, o.invert, o.dither).convert('L')
-                rgb = (
-                    ImageOps.colorize(bitmap, '#080E13', '#D0FFEC')
-                    if o.mint
-                    else bitmap
-                )
-                rgb = rgb.resize(
-                    (video.codec_context.width, video.codec_context.height),
-                    Image.Resampling.NEAREST,
-                )
-                frame = av.VideoFrame.from_image(rgb.convert('RGB'))
+                frame = _video_frame(bitmap, o.scale, o.mint, convert)
                 frame.pts = i
                 frame.time_base = Fraction(1, o.fps)
                 for encoded in video.encode(frame):

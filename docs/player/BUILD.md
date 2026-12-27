@@ -18,7 +18,7 @@ arduino-cli compile --fqbn "esp8266:esp8266:generic:eesz=1M64,FlashMode=dio,xtal
 python tests/check_build_size.py build --size-tool /path/to/xtensa-lx106-elf-size
 ```
 
-本分支在上述配置下编译的二进制为 478,160 字节，静态内存为 38,432 字节，指令区含缓存为 62,007 / 65,536 字节。上游为 1 MB Flash 预留了双镜像和擦除空间，建议保持单个镜像不超过 479,232 字节。该预算不能替代实际升级测试。
+本分支在上述配置下编译的二进制为 478,112 字节，静态内存为 38,448 字节，指令区含缓存为 62,007 / 65,536 字节。上游为 1 MB Flash 预留了双镜像和擦除空间，建议保持单个镜像不超过 479,232 字节。该预算不能替代实际升级测试。
 
 ## 桌面端
 
@@ -27,6 +27,16 @@ python tests/check_build_size.py build --size-tool /path/to/xtensa-lx106-elf-siz
 ```sh
 python -m unittest discover -s player -p "test_*.py" -v
 ```
+
+## OLED 布局验证
+
+安装支持 C++17 的编译器。将下面两处库路径替换为本机已安装的路径。
+
+```sh
+python tests/render_display.py --arduinojson /path/to/ArduinoJson/src --gfx /path/to/Adafruit_GFX_Library --output build/display-preview
+```
+
+测试用 Adafruit GFX 的字体和绘图代码渲染四个方向，检查换行、裁切和年月日顺序。打开 `build/display-preview/index.html` 可检查模拟画面。
 
 ## 硬件回归
 

@@ -101,29 +101,26 @@ void ICACHE_FLASH_ATTR updateDisplay() {
     if (!config.hour_format_24) hours = hours % 12 ? hours % 12 : 12;
     char value[32];
     snprintf(value, sizeof(value), "%02d%c%02d", hours, colonBlink ? ':' : ' ', int((local / 60) % 60));
-    if (featureSettings.clock_weather && weather.valid) {
-      const bool portrait = display.width() < 100;
-      displayText(value, portrait ? 20 : 14, 24, portrait ? 2 : 3);
-      char temperature[20];
-      snprintf(temperature, sizeof(temperature), "%s%.0f%s", weather.stale ? "*" : "", displayTemperature(weather.temperature), temperatureUnit());
-      displayText(temperature, portrait ? 76 : 48, portrait ? 24 : 16, 2);
-      if (portrait) display.drawBitmap(24, 51, currentWeatherIcon(), 16, 16, SSD1306_WHITE);
-      else display.drawBitmap(0, 48, currentWeatherIcon(), 16, 16, SSD1306_WHITE);
-      if (!config.hour_format_24) displayText(pm ? "PM" : "AM", portrait ? 106 : 36, 8);
-      time_t calendar = local; struct tm* date = gmtime(&calendar);
-      snprintf(value, sizeof(value), "%02d.%02d", date->tm_mday, date->tm_mon + 1);
-      displayText(value, 0, 8);
-      if (!inTransition) display.display();
-      return;
-    }
-    displayText(value, 0, footerTop(), 3);
-    if (!config.hour_format_24) displayText(pm ? "PM" : "AM", footerTop() - 9, 8);
-    time_t t = local;
-    struct tm* date = gmtime(&t);
+    const bool portrait = display.width() < 100;
+    const bool combined = featureSettings.clock_weather && weather.valid;
+    const bool online = wifiConnState == WIFI_CONN_CONNECTED;
+    time_t calendar = local;
+    const struct tm* date = gmtime(&calendar);
     const char* days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    snprintf(value, sizeof(value), "%s%s %02d.%02d", wifiConnState == WIFI_CONN_CONNECTED ? "" : "!",
-             days[date->tm_wday], date->tm_mday, date->tm_mon + 1);
-    displayFooter(value, 2);
+    if (combined) {
+      displayText(value, portrait ? 20 : 13, 24, portrait ? 2 : 3);
+      if (!config.hour_format_24) displayText(pm ? "PM" : "AM", portrait ? 106 : 38, 8);
+      snprintf(value, sizeof(value), "%s%.0f%s", weather.stale ? "*" : "", displayTemperature(weather.temperature), temperatureUnit());
+      displayText(value, portrait ? 76 : 48, portrait ? 24 : 16, 2);
+      display.drawBitmap(portrait ? 24 : 0, portrait ? 51 : 48, currentWeatherIcon(), 16, 16, SSD1306_WHITE);
+    } else {
+      displayText(value, 0, footerTop(), 3);
+      if (!config.hour_format_24) displayText(pm ? "PM" : "AM", footerTop() - 9, 8);
+    }
+    snprintf(value, sizeof(value), "%04d-%02u-%02u %s%s", date->tm_year + 1900,
+             uint8_t(date->tm_mon + 1), uint8_t(date->tm_mday), online ? "" : "!", days[date->tm_wday]);
+    if (combined) displayText(value, 0, portrait ? 16 : 8);
+    else displayFooter(value);
   }
   if (!inTransition) display.display();
 }
@@ -261,20 +258,16 @@ static void ICACHE_FLASH_ATTR displayExtra(uint8_t mode) {
       const auto& day = forecast.days[start + row];
       if (!day.valid) continue;
       time_t local = day.epoch + getTotalOffset(day.epoch); struct tm* date = gmtime(&local);
-      snprintf(line, sizeof(line), "%02d.%02d", date->tm_mday, date->tm_mon + 1);
+      snprintf(line, sizeof(line), "%04d-%02d-%02d", date->tm_year + 1900, date->tm_mon + 1, date->tm_mday);
       if (portrait) displayText(line, body + row * 38, 8);
-      else { display.setTextSize(1); display.setCursor(2, 18 + row * 17); display.print(line); }
+      else { display.setTextSize(1); display.setCursor(0, 21 + row * 23); display.print(line); }
       snprintf(line, sizeof(line), "%.0f/%.0f", displayTemperature(day.low), displayTemperature(day.high));
       if (portrait) displayText(line, body + 10 + row * 38, 24, 2);
       else {
-        uint8_t size = strlen(line) <= 7 ? 2 : 1;
-        display.setTextSize(size); display.setCursor(40 + (88 - strlen(line) * 6 * size) / 2, 14 + row * 17);
+        uint8_t size = strlen(line) <= 5 ? 2 : 1;
+        display.setTextSize(size); display.setCursor(64 + (64 - strlen(line) * 6 * size) / 2, 21 + row * 23 - (size - 1) * 4);
         display.print(line);
       }
-    }
-    if (start < 2 && forecast.days[start].uv >= 0) {
-      snprintf(line, sizeof(line), "UV max %.1f", forecast.days[start].uv);
-      displayFooter(line);
     }
   } else if (mode == 6) {
     displayText(weather.stale ? "Wind *" : "Wind", 0, 8);

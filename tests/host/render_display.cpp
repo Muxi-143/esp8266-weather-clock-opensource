@@ -159,6 +159,12 @@ int main(int argc,char** argv){
   timeIsSynced=true;testEpoch=1791071940UL;colonBlink=true;inTransition=false;ipDisplayUntil=0;showingCode=false;displaySleeping=false;
   fakeMillis=20000;lastModeSwitch=fakeMillis;displayMode=0;display.powered=true;display.setTextWrap(true);display.cp437(false);display.setFont();applyDisplaySettings();
   display.clearDisplay();item.draw();std::string name=std::string(item.name)+"-r"+std::to_string(rotation);
+  if (!strncmp(item.name,"combined",8) || !strcmp(item.name,"clock-24h") || !strcmp(item.name,"clock-offline"))
+   assert(display.text.find("2026-10-03") != std::string::npos);
+  if (!strncmp(item.name,"daily",5)) {
+   assert(display.text.find("2026-10-03") != std::string::npos);
+   assert(display.text.find("2026-10-04") != std::string::npos);
+  }
   display.save(std::string(argv[1])+"/"+name+".ppm");
   if(display.wraps || display.clippedGlyphs || display.clippedInk) ++failures;
   std::cout<<name<<'\t'<<display.width()<<'\t'<<display.height()<<'\t'<<display.wraps<<'\t'<<display.clippedGlyphs<<'\t'<<display.clippedInk<<'\n';
