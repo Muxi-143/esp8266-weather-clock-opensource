@@ -1,6 +1,6 @@
 # 点阵放映室 · ESP8266 OLED Player
 
-把电脑上的图片、GIF 或视频投到 TJ-56-654 天气时钟。电脑负责解码和黑白转换，ESP-01S 每次只接收一帧。点「恢复时钟」或播放到结尾，屏幕就回到时间和天气。
+在 128×64 网格上画画，或把电脑上的图片、GIF 和视频投到 TJ-56-654 天气时钟。电脑负责解码和黑白转换，ESP-01S 每次只接收一帧。点「恢复时钟」或播放到结尾，屏幕就回到时间和天气。
 
 <p align="center"><img src="docs/player/preview.png" width="768" alt="Bad Apple!! 中手持苹果的人物剪影，经 128×64 单色点阵转换的静态预览"></p>
 
@@ -21,6 +21,18 @@ py -3 -m venv .venv
 没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。桌面端用 PyAV 读取视频画面，不处理音频。完整视频和《Bad Apple!!》帧包均未收录。
 
 ![桌面播放器的素材栏、单色预览、帧率和画面控制](docs/player/desktop.png)
+
+## 像素涂鸦
+
+点击顶部「像素涂鸦」即可在 128×64 格画板上作画。每个格子对应 OLED 上一个像素。点击「实时投到时钟」后，落笔和擦除都会同步到小屏幕，停笔时画面保持。网格和光标只在电脑上显示。已有 p1 投送固件即可使用，无需为画板重新刷机。
+
+![像素涂鸦画板，示例为月夜和屋顶上的小猫](docs/player/doodle.png)
+
+- 左键拖动画线，按住右键临时擦除。可用 1、3、5 像素笔宽，直线和矩形支持拖动预览。填充会翻转连通区域的颜色。
+- Ctrl+Z 撤销，Ctrl+Y 重做。清空、反色和载入图片也可撤销。保留最近 100 步。
+- Ctrl+S 保存无网格的 128×64 单色 PNG。「载入图片」可继续编辑，切换到素材播放后再回来，当前画作仍在。
+- 空格开始或停止投送，Esc 恢复时钟。切换到素材播放也会结束画板投送。避免长时间显示同一静态画面。
+- 可以使用 `python player/desktop.py --draw` 直接进入画板。[下载小猫示例 PNG](player/samples/rooftop-cat.png) 可载入画板继续画。
 
 ## 投到时钟
 
@@ -44,5 +56,5 @@ py -3 -m venv .venv
 ## 目录
 
 - [固件](firmware/weather_clock) · [收帧与显示控制](firmware/weather_clock/player.cpp)
-- [桌面端](player/desktop.py) · [传输模块](player/transport.py) · [离线测试](player/test_player.py)
+- [桌面端](player/desktop.py) · [像素画板](player/doodle.py) · [传输模块](player/transport.py) · [离线测试](player/test_player.py)
 - [构建与验证](docs/player/BUILD.md) · [署名和素材来源](docs/player/CREDITS.md)

@@ -22,7 +22,7 @@ python tests/check_build_size.py build --size-tool /path/to/xtensa-lx106-elf-siz
 
 ## 桌面端
 
-按[首页步骤](../../README.md)安装依赖。以下测试无需时钟，会验证位序、像素处理、示例文件、数据包、超时与旧版本兼容性。
+按[首页步骤](../../README.md)安装依赖。以下测试无需时钟，会验证画笔轨迹、局部填充、撤销重做、停笔刷新、位序、像素处理、示例文件、数据包、超时与旧版本兼容性。
 
 ```sh
 python -m unittest discover -s player -p "test_*.py" -v

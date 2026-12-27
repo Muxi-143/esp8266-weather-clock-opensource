@@ -13,6 +13,6 @@
 | `docs/player/preview*.png` | 取自使用者提供的本地视频中同一帧的单色缩略图与点阵放大图，仅用于说明显示效果。参考[あにら投稿的《【東方】Bad Apple!! ＰＶ【影絵】》](https://www.nicovideo.jp/watch/sm8628149)。相关作品权利归各自权利人，未随代码授予 MIT 许可。仓库没有收录音轨、完整视频或帧集。 |
 | `player/samples/horse.gif` | Eadweard Muybridge 的连续摄影，[Wikimedia Commons 文件页](https://commons.wikimedia.org/wiki/File:Muybridge_race_horse_animated.gif) 标明为公有领域。原文件未修改。 |
 | `player/samples/earth.gif` | Marvel 制作，基于 NASA Blue Marble 影像。[Wikimedia Commons 文件页](https://commons.wikimedia.org/wiki/File:Rotating_earth_(large).gif) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。原文件未修改。 |
-| `player/samples/moon.png`、`player/player.ico` | 为播放器制作的测试图和图标，随本分支代码按 MIT 许可提供。 |
+| `player/samples/moon.png`、`player/samples/rooftop-cat.png`、`player/player.ico` | 为播放器制作的测试图和图标，随本分支代码按 MIT 许可提供。 |
 
 桌面端使用 [Pillow](https://python-pillow.org/) 与 [PyAV](https://pyav.org/)。第三方依赖由使用者安装，分别遵循各自的许可。仓库中的其他上游文档、图片和示例沿用原项目标注。

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
 from transport import Clock
+from doodle import Board
 
 ASSETS = ROOT / 'samples'
 BUILT = [ASSETS / 'moon.png', ASSETS / 'horse.gif', ASSETS / 'earth.gif']
@@ -228,9 +229,6 @@ class Player:
         self.canvas.bind('<B1-Motion>', self.drag)
         self.canvas.bind('<ButtonRelease-1>', self.release)
         self.canvas.bind('<Motion>', self.hover)
-        root.bind(
-            '<space>', lambda e: self.pause() if self.playing else self.start(False)
-        )
         root.bind('<Escape>', lambda e: self.stop())
         root.protocol('WM_DELETE_WINDOW', self.close)
         self.buttons = []
@@ -261,6 +259,15 @@ class Player:
             )
             self.thumbs.append(self.photo(img, 86, 43))
             m.close()
+        self.board = Board(self)
+        root.bind(
+            '<space>',
+            lambda e: (
+                self.board.toggle()
+                if self.board.active
+                else (self.pause() if self.playing else self.start(False))
+            ),
+        )
         self.load(0)
         self.connect()
         root.after(20, self.tick)
@@ -357,6 +364,29 @@ class Player:
             if self.online
             else self.setup,
         )
+        self.button(
+            332,
+            22,
+            126,
+            41,
+            '素材播放',
+            self.board.switch if self.board.active else None,
+            0 if self.board.active else 2,
+            15,
+        )
+        self.button(
+            468,
+            22,
+            136,
+            41,
+            '像素涂鸦',
+            None if self.board.active else self.board.switch,
+            2 if self.board.active else 0,
+            15,
+        )
+        if self.board.active:
+            self.board.draw()
+            return
         self.box(24, 85, 262, 596, PANEL, 16)
         self.text(43, 114, '本地素材', 17, FG, True)
         self.text(263, 114, '03', 14, MUTED, False, 'e', True)
@@ -520,9 +550,13 @@ class Player:
                 return fn
 
     def hover(self, e):
+        if self.board.active and self.board.hover(e):
+            return
         self.canvas.configure(cursor='hand2' if self.hit(e) else '')
 
     def click(self, e):
+        if self.board.active and self.board.press(e):
+            return
         op = self.hit(e)
         if callable(op):
             op()
@@ -531,6 +565,8 @@ class Player:
             self.drag(e)
 
     def drag(self, e):
+        if self.board.active:
+            return self.board.motion(e)
         x = e.x / self.s
         if self.dragging == 'threshold':
             self.level = round(max(1, min(254, 1 + (x - 403) / 149 * 253)))
@@ -542,6 +578,8 @@ class Player:
         self.render()
 
     def release(self, e):
+        if self.board.active:
+            return self.board.release(e)
         self.dragging = ''
 
     def toggle_camera(self):
@@ -667,6 +705,8 @@ class Player:
         self.pos = 0
         self.metrics = ''
         self.note = '已停止投送，恢复时钟轮播' if was else '已停止预览'
+        if self.board.active and was:
+            self.board.status = '已停止投送，画作仍保留在这里。'
         self.redraw()
 
     def tick(self):
@@ -706,7 +746,10 @@ class Player:
                     self.metrics = (
                         (
                             ('%.1f fps   ' % self.speed)
-                            if self.speed and not self.paused and self.media.length
+                            if self.speed
+                            and not self.board.active
+                            and not self.paused
+                            and self.media.length
                             else ''
                         )
                         + str(d['ms'])
@@ -724,6 +767,10 @@ class Player:
                         self.note = '未收到确认，请检查时钟供电、夜间模式和 Wi-Fi。'
                         self.redraw()
             now = time.monotonic()
+            if self.board.active:
+                if self.casting:
+                    self.board.send_if_due(now)
+                return
             if self.playing and now >= self.nexttime:
                 moving = not self.paused and self.media.length > 0
                 if moving and self.dragging != 'seek':
@@ -753,6 +800,8 @@ class Player:
             self.root.after(8, self.tick)
 
     def close(self):
+        if not self.board.confirm_close():
+            return
         if self.casting:
             self.link.stop()
             end = time.monotonic() + 0.35
@@ -767,4 +816,6 @@ if __name__ == '__main__':
         ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
     app = Player(root)
+    if '--draw' in sys.argv:
+        app.board.switch()
     root.mainloop()
