@@ -1,18 +1,24 @@
 # 点阵放映室 · ESP8266 OLED Player
 
-在 128×64 网格上画画，或把电脑上的图片、GIF 和视频投到 TJ-56-654 天气时钟。电脑负责解码和黑白转换，ESP-01S 每次只接收一帧。点「恢复时钟」或播放到结尾，屏幕就回到时间和天气。
+在电脑上画一幅 128×64 像素画，或把图片、GIF 和视频通过 Wi-Fi 投到 TJ-56-654 天气时钟。点「恢复时钟」或播到结尾，屏幕就回到时间和天气。
 
-**[下载 Windows 免安装版 · x64](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/OLED-Player-Windows-x64.zip)**　·　[快速入门 PDF](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/Quick-Start.pdf)　·　[时钟固件与校验值](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/tag/v1.0.0-beta.1)
+**[下载 Windows 免安装版 · x64](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/OLED-Player-Windows-x64.zip)**　·　[第一次使用](#第一次使用)　·　[快速入门 PDF](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/download/v1.0.0-beta.1/Quick-Start.pdf)　·　[固件与校验值](https://github.com/Muxi-143/esp8266-weather-clock-opensource/releases/tag/v1.0.0-beta.1)
 
-**v1.0.0-beta.1 测试版** · 完整解压后双击 `点阵放映室.exe`，保留旁边的 `_internal` 文件夹。免安装包已包含 Python 和视频解码库，无需另装依赖。程序未签名，建议先核对发布页的 SHA-256。只在电脑上预览、涂鸦和导出无需刷机。
+**v1.0.0-beta.1 测试版** · Windows x64。程序未签名，建议先核对发布页的 SHA-256。**本机预览、涂鸦和导出都无需刷机。** 预编译固件尚待实机升级验证。
+
+时钟固件基于 [petrochen 的原项目](https://github.com/petrochen/esp8266-weather-clock-opensource/tree/v1.11.1)。本分支增加桌面播放器和局域网投送，详见[项目来源](#项目来源)。
+
+## 第一次使用
+
+1. 完整解压下载包，保留旁边的 `_internal` 文件夹，双击 `点阵放映室.exe`。免安装包已包含 Python 和视频解码库。
+2. 选内置的「奔马」，点「本机预览」。也可以打开自己的 MP4、WebM、GIF、PNG 或 JPG，调整画面比例和阈值。
+3. 想保存效果，点「导出视频 · MP4」。想在小屏幕上播放，先看[投到时钟](#投到时钟)。本机预览和时钟投送保持静音，导出 MP4 时可选择保留原声。
 
 <p align="center"><img src="docs/player/preview.png" width="768" alt="Bad Apple!! 中手持苹果的人物剪影，经 128×64 单色点阵转换的静态预览"></p>
 
-[查看 128×64 原始点阵](docs/player/preview-128x64.png) · 上图截自本地《Bad Apple!!》视频约 00:08.5，按原比例缩放，阈值 128。绿色用于预览，实物颜色取决于 OLED 面板。[作品出处与授权说明](docs/player/CREDITS.md)
+[查看 128×64 原始点阵](docs/player/preview-128x64.png) · 上图截自本地《Bad Apple!!》视频约 00:08.5，按原比例缩放，阈值 128。绿色用于预览，实物颜色取决于 OLED 面板。[作品出处与授权说明](docs/player/CREDITS.md) 完整视频和《Bad Apple!!》帧包均未收录。
 
-**本项目是社区衍生版本。** 时钟固件来自 [Andrey Petrochenko（petrochen）的原项目](https://github.com/petrochen/esp8266-weather-clock-opensource/tree/v1.11.1)，基于 [v1.11.1](https://github.com/petrochen/esp8266-weather-clock-opensource/releases/tag/v1.11.1)。保留了原有的天气、校时、网页设置和维护 PIN。本分支增加桌面播放器、局域网传输和实验性拍摄模式。可查阅[原项目 README](README.upstream.md) 和 [MIT 许可证](LICENSE)。
-
-[投屏性能与优化方向](#投屏性能与优化方向) · [时钟与天气轮播](#时钟与天气轮播) · [导出视频](#导出处理后的视频)
+[像素涂鸦](#像素涂鸦)　·　[导出视频](#导出处理后的视频)　·　[时钟与天气轮播](#时钟与天气轮播)　·　[投屏性能与优化方向](#投屏性能与优化方向)
 
 ## 从源码启动桌面版
 
@@ -24,9 +30,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe player\desktop.py
 ```
 
-使用免安装版或从源码启动后，没有连接时钟也能点击「本机预览」。先选内置的「奔马」看动画，或打开自己的 MP4、WebM、GIF、PNG、JPG。本机预览和时钟投送保持静音，导出 MP4 时可选择保留原声。完整视频和《Bad Apple!!》帧包均未收录。
-
-![桌面播放器的素材栏、单色预览、帧率和画面控制](docs/player/desktop.png)
+<p align="center"><img src="docs/player/desktop.png" width="768" alt="桌面播放器的素材栏、单色预览、帧率和画面控制"></p>
 
 ## 导出处理后的视频
 
@@ -38,13 +42,13 @@ py -3 -m venv .venv
 
 导出在电脑上完成，无需连接时钟。无论当前播放位置或循环开关如何，都会从头导出完整素材一次。GIF 导出一个周期，静态图片生成 5 秒视频。导出中可取消，原素材不会被覆盖。
 
-<img src="docs/player/export.png" width="492" alt="MP4 导出窗口，示例中选择了 1280×640 并勾选保留原声">
+<p align="center"><img src="docs/player/export.png" width="492" alt="MP4 导出窗口，示例中选择了 1280×640 并勾选保留原声"></p>
 
 ## 像素涂鸦
 
 点击顶部「像素涂鸦」即可在 128×64 格画板上作画。每个格子对应 OLED 上一个像素。点击「实时投到时钟」后，落笔和擦除都会同步到小屏幕，停笔时画面保持。网格和光标只在电脑上显示。已有 p1 投送固件即可使用，无需为画板重新刷机。
 
-![像素涂鸦画板，示例为月夜和屋顶上的小猫](docs/player/doodle.png)
+<p align="center"><img src="docs/player/doodle.png" width="768" alt="像素涂鸦画板，示例为月夜和屋顶上的小猫"></p>
 
 - 左键拖动画线，按住右键临时擦除。可用 1、3、5 像素笔宽，直线和矩形支持拖动预览。填充会翻转连通区域的颜色。
 - Ctrl+Z 撤销，Ctrl+Y 重做。清空、反色和载入图片也可撤销。保留最近 100 步。
@@ -69,7 +73,7 @@ py -3 -m venv .venv
 
 `1.11.1-player.3` 把主屏和今明气温页的日期统一为 **YYYY-MM-DD**，主屏保留星期。下图用模拟天气数据和固件实际绘图代码生成，颜色取决于面板。
 
-![时间、当前气温、体感、湿度、分时降雨和今明温度范围](docs/player/weather.png)
+<p align="center"><img src="docs/player/weather.png" alt="时间、当前气温、体感、湿度、分时降雨和今明温度范围"></p>
 
 在时钟设置页的自定义轮播里，可按下面的组合设置。打开时钟页的天气显示，关闭单独的城市天气、日出日落、风速和紫外线页。已有设置在升级时保留，仍可单独打开这些页面。
 
@@ -128,6 +132,10 @@ py -3 -m venv .venv
 **导出 MP4 和投屏的耗时不同。** 投屏按播放时间处理当前帧，导出则要生成全部输出帧并编码。一次 1280×640、15 fps、保留原声的整片测试中，改用 FFmpeg 一次完成近邻放大和格式转换，并切换到 libx264 的 `superfast` 预设后，耗时从 88.8 秒降到 37.0 秒，文件从 6.44 MB 增至 7.48 MB。逐帧检查了 3286 帧，每个点阵格中心的黑白判定均一致，音频包和时间戳也一致。不同电脑和素材的结果会有差异。
 
 本分支的 `1.11.1-player.3` 已通过编译、容量检查和 320 个屏幕布局测试。**拍摄模式仍待实机验证**。新客户端可向 p1 投送普通画面，拍摄开关需要新版固件。建议仅在可信局域网使用，禁止将 HTTP 和 UDP 端口映射到公网。详见[传输协议和边界](docs/player/PROTOCOL.md)。
+
+## 项目来源
+
+**本项目是社区衍生版本。** 时钟固件来自 [Andrey Petrochenko（petrochen）的原项目](https://github.com/petrochen/esp8266-weather-clock-opensource/tree/v1.11.1)，基于 [v1.11.1](https://github.com/petrochen/esp8266-weather-clock-opensource/releases/tag/v1.11.1)。保留了原有的天气、校时、网页设置和维护 PIN。本分支增加桌面播放器、局域网传输和实验性拍摄模式。可查阅[原项目 README](README.upstream.md) 和 [MIT 许可证](LICENSE)。
 
 ## 目录
 
